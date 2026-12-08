@@ -232,6 +232,62 @@ class DesktopTests(Base):
         self.assertLess(top, 300, f"시대 점프 후 고려 섹션이 상단에 와야 한다 (top={top})")
 
 
+class UnitTests(Base):
+    """buildRows() 정렬 함수 자체를 검사한다."""
+
+    def setUp(self) -> None:
+        self.context, self.page, self.errors = self.new_page(DESKTOP)
+
+    def tearDown(self) -> None:
+        self.assertEqual([], self.errors, "console/page error 가 없어야 한다")
+        self.context.close()
+
+    def test_alignment_rules(self):
+        page = self.page
+        result = page.evaluate(
+            """() => {
+                 const align = window.__KWT_BUILD_ROWS__;
+                 const ev = (id, year) => ({id, year});
+                 const cases = {};
+                 cases.pair = align([ev('k1', 1443)], [ev('w1', 1450)]).map(r => [r.kr && r.kr.id, r.world && r.world.id]);
+                 cases.tooFar = align([ev('k1', 1000)], [ev('w1', 1200)]).map(r => [r.kr && r.kr.id, r.world && r.world.id]);
+                 cases.chrono = align([ev('k1', -700000), ev('k2', -8000)], [ev('w1', -3500)])
+                     .map(r => [r.kr && r.kr.id, r.world && r.world.id]);
+                 cases.onlyWorld = align([], [ev('w1', 10), ev('w2', 20)]).map(r => [r.kr && r.kr.id, r.world && r.world.id]);
+                 return cases;
+               }"""
+        )
+        self.assertEqual(result["pair"], [["k1", "w1"]], "80년 이내면 같은 줄에 놓인다")
+        self.assertEqual(result["tooFar"], [["k1", None], [None, "w1"]], "멀면 각자 줄을 차지한다")
+        self.assertEqual(
+            result["chrono"], [["k1", None], ["k2", None], [None, "w1"]], "빈 줄도 연도 순서를 지킨다"
+        )
+        self.assertEqual(result["onlyWorld"], [[None, "w1"], [None, "w2"]])
+
+    def test_alignment_keeps_real_data_order(self):
+        page = self.page
+        mismatch = page.evaluate(
+            """async () => {
+                 const doc = await (await fetch('data/timeline.json')).json();
+                 const out = [];
+                 for (const era of doc.eras) {
+                   const kr = doc.events.filter(e => e.era === era.id && e.side === 'kr');
+                   const world = doc.events.filter(e => e.era === era.id && e.side === 'world');
+                   const rows = window.__KWT_BUILD_ROWS__(kr, world);
+                   const seenKr = rows.filter(r => r.kr).map(r => r.kr.id);
+                   const seenWorld = rows.filter(r => r.world).map(r => r.world.id);
+                   if (JSON.stringify(seenKr) !== JSON.stringify(kr.map(e => e.id))) out.push(era.id + ':kr');
+                   if (JSON.stringify(seenWorld) !== JSON.stringify(world.map(e => e.id))) out.push(era.id + ':world');
+                   for (const row of rows) {
+                     if (row.kr && row.world && Math.abs(row.kr.year - row.world.year) > 80) out.push(era.id + ':gap');
+                   }
+                 }
+                 return out;
+               }"""
+        )
+        self.assertEqual(mismatch, [], "시대별로 두 열의 순서가 보존되고, 짝은 80년 이내여야 한다")
+
+
 class MobileTests(Base):
     def setUp(self) -> None:
         self.context, self.page, self.errors = self.new_page(MOBILE, mobile=True)
@@ -315,6 +371,11 @@ def capture_screenshots(url: str) -> None:
     page = desktop.new_page()
     page.goto(url, wait_until="networkidle")
     page.wait_for_selector('html[data-ready="true"]')
+    # 조선 구간은 두 흐름이 실제로 짝지어 보이는 대표 화면이다.
+    page.evaluate(
+        "() => { const r = document.querySelector('[data-id=\"kr-hunminjeongeum\"]').getBoundingClientRect();"
+        " window.scrollTo({top: r.top + window.scrollY - 250, behavior: 'instant'}); }"
+    )
     page.wait_for_timeout(400)
     page.screenshot(path=str(DOWNLOAD_DIR / "k-world-timeline-desktop.png"))
     desktop.close()
@@ -339,6 +400,7 @@ def main() -> int:
             Base.playwright = pw
             suite = unittest.TestSuite()
             loader = unittest.TestLoader()
+            suite.addTests(loader.loadTestsFromTestCase(UnitTests))
             suite.addTests(loader.loadTestsFromTestCase(DesktopTests))
             suite.addTests(loader.loadTestsFromTestCase(MobileTests))
             result = unittest.TextTestRunner(verbosity=2).run(suite)

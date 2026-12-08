@@ -760,6 +760,9 @@
         boot();
     }
 
+    // 테스트에서 핵심 정렬 함수를 직접 검사할 수 있도록 노출한다(읽기 전용 훅).
+    window.__KWT_BUILD_ROWS__ = buildRows;
+
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
         window.addEventListener('load', () => {
             navigator.serviceWorker.register('sw.js').catch(() => {});
