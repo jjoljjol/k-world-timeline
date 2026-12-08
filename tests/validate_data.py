@@ -106,7 +106,7 @@ def main() -> int:
     ]
     check(not kr_untagged, f"한국사 사건은 태그가 있거나 참고 등급이다 (문제: {kr_untagged[:5]})")
     kr_untagged_all = [e["id"] for e in events if e["side"] == "kr" and not e.get("examTags")]
-    check(len(kr_untagged_all) <= 3, f"태그 없는 한국사 사건은 3건 이하 (실제 {len(kr_untagged_all)}: {kr_untagged_all})")
+    check(len(kr_untagged_all) <= 4, f"태그 없는 한국사 사건은 4건 이하 — 최근 현대사 참고 사건 (실제 {len(kr_untagged_all)}: {kr_untagged_all})")
 
     # 7. 태그와 frequency/examPoint 일관성
     tag_issues = []

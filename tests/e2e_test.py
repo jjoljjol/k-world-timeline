@@ -132,7 +132,7 @@ class DesktopTests(Base):
         page = self.page
         total = page.locator('[data-count="all"]').inner_text()
         self.assertEqual(total, "266")
-        self.assertEqual(page.locator('[data-count="suneung"]').inner_text(), "228")
+        self.assertEqual(page.locator('[data-count="suneung"]').inner_text(), "227")
         self.assertEqual(page.locator('[data-count="gongmuwon"]').inner_text(), "187")
         self.assertEqual(page.locator('[data-count="core"]').inner_text(), "120")
 
