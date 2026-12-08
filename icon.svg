@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="K-World Timeline">
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fbf7ef" />
+      <stop offset="1" stop-color="#efe7d8" />
+    </linearGradient>
+    <linearGradient id="bar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#b3543f" />
+      <stop offset="0.5" stop-color="#8a6a4f" />
+      <stop offset="1" stop-color="#3f6478" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#221d18" />
+  <rect x="56" y="56" width="400" height="400" rx="76" fill="url(#paper)" />
+  <rect x="116" y="118" width="280" height="38" rx="19" fill="url(#bar)" />
+  <rect x="116" y="196" width="188" height="22" rx="11" fill="#b3543f" opacity="0.85" />
+  <rect x="212" y="238" width="184" height="22" rx="11" fill="#3f6478" opacity="0.85" />
+  <rect x="116" y="280" width="140" height="22" rx="11" fill="#b3543f" opacity="0.6" />
+  <rect x="268" y="322" width="128" height="22" rx="11" fill="#3f6478" opacity="0.6" />
+  <circle cx="256" cy="404" r="26" fill="none" stroke="#8a6410" stroke-width="12" />
+  <path d="M256 378v10" stroke="#8a6410" stroke-width="12" stroke-linecap="round" />
+  <path d="M256 420v10" stroke="#8a6410" stroke-width="12" stroke-linecap="round" />
+</svg>

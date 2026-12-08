@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>K-World Timeline — 한국사·세계사 연대기 | 구석기부터 오늘까지</title>
+    <meta name="description"
+        content="구석기 시대부터 현대까지 한국사 사건을 시간순으로 정리하고, 같은 시대 세계사 사건을 나란히 놓아 한 화면에서 두 흐름을 함께 봅니다. 수능·공무원 출제 표시, 핵심빈출 필터, 암기 모드, 검색을 갖춘 무료 웹앱." />
+    <meta name="theme-color" content="#f7f4ee">
+    <link rel="canonical" href="https://jjoljjol.github.io/k-world-timeline/">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="K-World Timeline — 한국사·세계사 연대기">
+    <meta property="og:description"
+        content="한국사 174건 · 세계사 92건을 한 화면에서 동시에. 수능·공무원 출제 포인트와 핵심빈출 표시, 암기 모드까지." />
+    <meta property="og:url" content="https://jjoljjol.github.io/k-world-timeline/">
+    <meta property="og:site_name" content="K-World Timeline">
+    <meta property="og:locale" content="ko_KR">
+    <meta name="twitter:card" content="summary">
+    <meta name="google-adsense-account" content="ca-pub-9123074917105769" />
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9123074917105769"
+        crossorigin="anonymous"></script>
+
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="icon.svg">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <a class="skip-link" href="#timeline">연대기로 바로 가기</a>
+
+    <div class="topbar" id="topbar">
+        <header class="app-header">
+            <div class="brand">
+                <span class="brand-mark" aria-hidden="true">🕰️</span>
+                <div class="brand-text">
+                    <h1>K-World Timeline</h1>
+                    <p>한국사 · 세계사 연대기</p>
+                </div>
+            </div>
+
+                <label class="search" for="search-input">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" class="search-icon">
+                        <circle cx="11" cy="11" r="7"></circle>
+                        <path d="M16.5 16.5 21 21"></path>
+                    </svg>
+                    <input id="search-input" type="search" autocomplete="off" spellcheck="false"
+                        placeholder="연도 · 인물 · 키워드 검색" aria-label="연도, 인물, 키워드로 검색" />
+                    <span class="search-count" id="search-count" aria-live="polite"></span>
+                </label>
+            <div class="tools">
+                <button type="button" class="tool-btn" id="memorize-toggle" aria-pressed="false">
+                    <span aria-hidden="true">🙈</span><span class="tool-label">암기 모드</span>
+                </button>
+                <button type="button" class="tool-btn" id="bookmark-filter" aria-pressed="false">
+                    <span aria-hidden="true">★</span><span class="tool-label">북마크</span>
+                    <span class="badge" id="bookmark-count" hidden>0</span>
+                </button>
+                <button type="button" class="tool-btn view-cycle" id="view-cycle" aria-label="보기 방식 바꾸기: 동시 비교">
+                    <span aria-hidden="true">⇄</span><span id="view-cycle-label">동시</span>
+                </button>
+            </div>
+        </header>
+
+        <div class="controls">
+            <div class="chips" id="exam-filters" role="group" aria-label="출제 필터">
+                <button type="button" class="chip is-on" data-filter="all" aria-pressed="true">
+                    전체<span class="chip-count" data-count="all">266</span>
+                </button>
+                <button type="button" class="chip" data-filter="suneung" aria-pressed="false">
+                    수능<span class="chip-count" data-count="suneung">228</span>
+                </button>
+                <button type="button" class="chip" data-filter="gongmuwon" aria-pressed="false">
+                    공무원<span class="chip-count" data-count="gongmuwon">187</span>
+                </button>
+                <button type="button" class="chip chip-core" data-filter="core" aria-pressed="false">
+                    핵심빈출<span class="chip-count" data-count="core">120</span>
+                </button>
+            </div>
+
+            <div class="chips chips-view" id="view-modes" role="group" aria-label="보기 방식">
+                <button type="button" class="chip is-on" data-view="both" aria-pressed="true">동시 비교</button>
+                <button type="button" class="chip" data-view="kr" aria-pressed="false">한국사</button>
+                <button type="button" class="chip" data-view="world" aria-pressed="false">세계사</button>
+            </div>
+        </div>
+
+        <nav class="era-bar" id="era-bar" aria-label="시대 바로 가기">
+            <a href="#era-prehistoric" data-era="prehistoric"><span class="dot"></span>선사·고조선</a>
+            <a href="#era-ancient" data-era="ancient"><span class="dot"></span>삼국·남북국</a>
+            <a href="#era-goryeo" data-era="goryeo"><span class="dot"></span>고려</a>
+            <a href="#era-joseon" data-era="joseon"><span class="dot"></span>조선</a>
+            <a href="#era-modern" data-era="modern"><span class="dot"></span>근대·일제</a>
+            <a href="#era-contemporary" data-era="contemporary"><span class="dot"></span>현대</a>
+        </nav>
+    </div>
+
+    <main class="app-main">
+        <div class="intro" id="intro">
+            <p class="intro-line">
+                왼쪽은 <strong>한국사</strong>, 오른쪽은 <strong>세계사</strong>입니다. 같은 시대의 사건이 같은 줄에 놓입니다.
+                카드를 누르면 출제 포인트와 사료 키워드가 열립니다.
+            </p>
+            <p class="intro-stats" id="intro-stats"></p>
+        </div>
+
+        <div class="legend" aria-hidden="true">
+            <span class="legend-item"><span class="swatch kr"></span>한국사</span>
+            <span class="legend-item"><span class="swatch world"></span>세계사</span>
+            <span class="legend-item"><span class="tag tag-core">핵심빈출</span></span>
+            <span class="legend-item"><span class="tag tag-exam">수능</span></span>
+            <span class="legend-item"><span class="tag tag-exam">공무원</span></span>
+        </div>
+
+        <div id="timeline" class="timeline" aria-live="polite"></div>
+
+        <div class="empty" id="empty-state" hidden>
+            <p class="empty-title">조건에 맞는 사건이 없습니다.</p>
+            <p class="empty-sub">검색어를 지우거나 필터를 ‘전체’로 바꿔 보세요.</p>
+            <button type="button" class="btn" id="reset-filters">모두 초기화</button>
+        </div>
+
+        <section class="about">
+            <h2>이 연대기 쓰는 법</h2>
+            <div class="about-grid">
+                <div>
+                    <h3>두 흐름을 한 줄에</h3>
+                    <p>한국사 사건을 기준으로 시간축을 세우고, 같은 무렵의 세계사 사건을 오른쪽에 붙였습니다. 예를 들어
+                        세종의 훈민정음(1443) 옆에는 구텐베르크의 금속 활자(1450년경)가 놓입니다.</p>
+                </div>
+                <div>
+                    <h3>시험 표시</h3>
+                    <p><span class="tag tag-core">핵심빈출</span>은 거의 매번 나오는 사건, <span
+                            class="tag tag-freq">기출</span>은 실제로 출제된 사건입니다. 카드 안의 <span
+                            class="tag tag-exam">수능</span> <span class="tag tag-exam">공무원</span>은 해당 시험의
+                        범위·출제 표시입니다.</p>
+                </div>
+                <div>
+                    <h3>암기 모드</h3>
+                    <p>오른쪽 위 ‘암기 모드’를 켜면 사건명과 연도가 가려집니다. 카드를 눌러 하나씩 확인하고, 스스로 답한 뒤
+                        넘기세요. 북마크와 ‘외운 사건’ 체크는 이 브라우저에만 저장됩니다.</p>
+                </div>
+                <div>
+                    <h3>연도에 대하여</h3>
+                    <p>통설을 따랐고, 여러 설이 있는 사건은 대표 연도를 적었습니다. 창제(1443)와 반포(1446)처럼 시험에서
+                        구분하는 연도는 나눠 두었습니다. 세부 연도는 교과서·기출 해설로 한 번 더 확인하세요.</p>
+                </div>
+            </div>
+        </section>
+
+        <footer class="site-footer">
+            <p class="footer-brand">K-World Timeline <span>· 한국사·세계사 동시 연대기</span></p>
+            <nav class="footer-links" aria-label="바깥 링크">
+                <a href="https://github.com/jjoljjol/k-world-timeline" target="_blank" rel="noopener noreferrer">GitHub</a>
+                <a href="https://jjoljjol.github.io/privacy.html">개인정보처리방침</a>
+                <a href="https://jjoljjol.github.io/">AIorSI</a>
+            </nav>
+            <p class="footer-note">서버도 계정도 없습니다. 학습 기록은 기기에만 남습니다. © 2026 K-World Timeline ·
+                MIT License</p>
+        </footer>
+    </main>
+
+    <div class="modal" id="modal" hidden>
+        <div class="modal-backdrop" data-close="1"></div>
+        <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modal-title" tabindex="-1">
+            <button type="button" class="modal-close" id="modal-close" aria-label="닫기">✕</button>
+            <div class="modal-scroll" id="modal-body"></div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-ghost" id="modal-learn">✓ 외운 사건으로 표시</button>
+                <button type="button" class="btn btn-ghost" id="modal-bookmark">☆ 북마크</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js" defer></script>
+</body>
+
+</html>

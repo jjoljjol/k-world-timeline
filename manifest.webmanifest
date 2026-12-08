@@ -1,0 +1,28 @@
+{
+  "name": "K-World Timeline — 한국사·세계사 연대기",
+  "short_name": "K-World Timeline",
+  "description": "구석기부터 현대까지 한국사 사건을 시간순으로, 같은 시대 세계사 사건과 나란히 보는 연대기. 수능·공무원 출제 표시, 암기 모드, 검색.",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f7f4ee",
+  "theme_color": "#f7f4ee",
+  "categories": ["education", "reference"],
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
