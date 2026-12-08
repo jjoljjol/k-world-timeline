@@ -9,7 +9,8 @@
   2. icon-192.png / icon-512.png / icon-maskable-512.png 가 200 이고 크기가 맞다.
   3. 서비스 워커가 등록·활성화되고 프리캐시 목록에 아이콘이 들어 있다.
   4. 크로미움 설치 가능성 검사(Page.getInstallabilityErrors)에 오류가 없다.
-  5. beforeinstallprompt 가 오면 푸터의 '앱으로 설치' 버튼이 나타난다.
+  5. 앱이 beforeinstallprompt 를 preventDefault() 로 가로채지 않는다
+     (가로채면 안드로이드 크롬의 기본 '앱 설치' 안내가 뜨지 않는다).
 
 사용법: python3 tests/pwa_test.py
 """
@@ -125,8 +126,8 @@ class PwaTests(unittest.TestCase):
                 alpha = img.convert("RGBA").getchannel("A")
                 self.assertEqual(alpha.getextrema(), (255, 255), "maskable 아이콘은 투명 영역이 없어야 한다")
 
-    # ---------- 3~5. 서비스 워커 · 설치 가능성 · 설치 버튼 ----------
-    def test_installable_and_button_appears(self):
+    # ---------- 3~5. 서비스 워커 · 설치 가능성 · 설치 안내 방해 없음 ----------
+    def test_installable_and_prompt_not_blocked(self):
         page = self.page
         page.goto(self.server.base + "index.html", wait_until="networkidle")
         page.wait_for_selector('html[data-ready="true"]', timeout=15000)
@@ -159,12 +160,25 @@ class PwaTests(unittest.TestCase):
         for name in ("icon-192.png", "icon-512.png", "icon-maskable-512.png"):
             self.assertIn(name, cached, f"{name} 이 프리캐시에 있어야 한다")
 
-        # 설치 버튼: 처음에는 숨김, beforeinstallprompt 가 오면 보인다.
-        self.assertTrue(page.locator("#install").is_hidden(), "설치 안내 전에는 버튼이 숨겨져 있어야 한다")
-        page.evaluate("() => window.dispatchEvent(new Event('beforeinstallprompt', {cancelable: true}))")
-        page.wait_for_timeout(100)
-        self.assertTrue(page.locator("#install").is_visible(), "설치 안내가 오면 버튼이 보여야 한다")
-        self.assertEqual(page.locator("#install-button").inner_text().replace("\n", "").strip(), "⤓앱으로 설치")
+        # 앱이 설치 안내를 가로채지 않는다. 자체 설치 버튼은 두지 않는다(푸터에서 제거).
+        self.assertEqual(
+            page.locator("#install, #install-button").count(), 0, "자체 설치 버튼 없이 크롬 기본 안내를 쓴다"
+        )
+        prevented = page.evaluate(
+            """async () => {
+                 const results = [];
+                 for (let i = 0; i < 2; i += 1) {
+                   const ev = new Event('beforeinstallprompt', {cancelable: true});
+                   window.dispatchEvent(ev);
+                   results.push(ev.defaultPrevented);
+                   await new Promise((res) => setTimeout(res, 50));
+                 }
+                 return results;
+               }"""
+        )
+        self.assertEqual(
+            prevented, [False, False], "beforeinstallprompt 를 preventDefault() 로 막지 않아야 한다"
+        )
 
         # 크로미움 자체의 설치 가능성 검사
         cdp = self.context.new_cdp_session(page)

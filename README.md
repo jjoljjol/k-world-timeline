@@ -34,7 +34,7 @@
 ```
 index.html            화면 뼈대 (AdSense, PWA 매니페스트, 접근성 마크업)
 styles.css            반응형 스타일 (데스크톱 2열 / 모바일 컴팩트 2열)
-app.js                데이터 로드, 정렬·정렬(alignment), 필터·검색·모달·저장, 설치 버튼
+app.js                데이터 로드, 정렬·정렬(alignment), 필터·검색·모달·저장
 data/timeline.json    배포용 데이터 (parts 를 합쳐 생성)
 data/parts/*.json     시대별 원본 데이터 (00-eras + 01~06 사건)
 scripts/build_data.py parts → timeline.json 병합
@@ -56,7 +56,7 @@ python3 tests/pwa_test.py         # 매니페스트·아이콘·서비스 워커
 ```
 
 - `icon-maskable-512.png` 는 배경을 끝까지 채우고 그림을 80% 로 줄여 안드로이드 적응형 아이콘의 안전 영역 안에 넣었습니다.
-- 크롬이 `beforeinstallprompt` 를 보내오면 푸터에 작은 **앱으로 설치** 버튼이 나타납니다(이미 홈 화면에서 열었으면 숨김).
+- 앱은 `beforeinstallprompt` 를 가로채지 않습니다(`preventDefault()` 없음). 그래서 설치 조건을 갖추면 안드로이드 크롬이 스스로 뜨는 **앱 설치** 안내(설치 배너·메뉴의 '앱 설치')를 보여 줍니다.
 
 ## 데이터 고치기
 

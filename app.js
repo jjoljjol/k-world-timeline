@@ -38,8 +38,7 @@
         learned: new Set(readSet(STORE.learned)),
         rowPartners: new Map(),
         lastFocus: null,
-        activeModalId: null,
-        installPrompt: null
+        activeModalId: null
     };
 
     const el = {};
@@ -708,49 +707,9 @@
     }
 
     /* ---------------- 앱 설치 ----------------
-       크롬이 '설치할 수 있다'를 알려 오면(beforeinstallprompt) 푸터의 작은 버튼을 보인다.
-       이미 홈 화면(standalone)에서 열렸거나 설치가 끝나면 버튼을 감춘다. */
-    function isStandalone() {
-        if (window.matchMedia) {
-            if (window.matchMedia('(display-mode: standalone)').matches) return true;
-            if (window.matchMedia('(display-mode: fullscreen)').matches) return true;
-            if (window.matchMedia('(display-mode: minimal-ui)').matches) return true;
-        }
-        return navigator.standalone === true;
-    }
-
-    function setupInstall() {
-        const box = el.install;
-        const btn = el.installButton;
-        if (!box || !btn) return;
-        if (isStandalone()) {
-            box.hidden = true;
-            return;
-        }
-        box.hidden = true;
-
-        window.addEventListener('beforeinstallprompt', (event) => {
-            event.preventDefault();
-            state.installPrompt = event;
-            box.hidden = false;
-        });
-
-        window.addEventListener('appinstalled', () => {
-            state.installPrompt = null;
-            box.hidden = true;
-        });
-
-        btn.addEventListener('click', () => {
-            const prompt = state.installPrompt;
-            state.installPrompt = null;
-            box.hidden = true;
-            if (!prompt || typeof prompt.prompt !== 'function') return;
-            prompt.prompt();
-            if (prompt.userChoice && typeof prompt.userChoice.then === 'function') {
-                prompt.userChoice.catch(() => {});
-            }
-        });
-    }
+       설치 안내는 브라우저에 맡긴다. beforeinstallprompt 를 가로채 preventDefault() 를
+       부르면 안드로이드 크롬의 기본 '앱 설치' 안내가 뜨지 않으므로, 이 이벤트에는
+       손대지 않는다(별도 설치 버튼도 두지 않는다). */
 
     /* ---------------- boot ---------------- */
     function cacheEls() {
@@ -774,14 +733,11 @@
         el.modalPanel = document.querySelector('.modal-panel');
         el.modalLearn = document.getElementById('modal-learn');
         el.modalBookmark = document.getElementById('modal-bookmark');
-        el.install = document.getElementById('install');
-        el.installButton = document.getElementById('install-button');
     }
 
     async function boot() {
         cacheEls();
         bindEvents();
-        setupInstall();
         try {
             const res = await fetch('data/timeline.json', { cache: 'no-cache' });
             if (!res.ok) throw new Error('HTTP ' + res.status);
