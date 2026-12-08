@@ -12,7 +12,10 @@ from __future__ import annotations
 
 import functools
 import http.server
+import json
+import shutil
 import socketserver
+import tempfile
 import threading
 import unittest
 from pathlib import Path
@@ -28,12 +31,12 @@ MOBILE = {"width": 390, "height": 844}
 
 
 class Server:
-    def __init__(self) -> None:
+    def __init__(self, root: Path | None = None) -> None:
         class QuietHandler(http.server.SimpleHTTPRequestHandler):
             def log_message(self, *args, **kwargs):  # noqa: D401
                 pass
 
-        handler = functools.partial(QuietHandler, directory=str(ROOT))
+        handler = functools.partial(QuietHandler, directory=str(root or ROOT))
         self.httpd = socketserver.ThreadingTCPServer(("127.0.0.1", 0), handler)
         self.httpd.daemon_threads = True
         self.port = self.httpd.server_address[1]
@@ -397,6 +400,84 @@ def capture_screenshots(url: str) -> None:
     print("screenshots:", DOWNLOAD_DIR / "k-world-timeline-desktop.png", DOWNLOAD_DIR / "k-world-timeline-mobile.png")
 
 
+class DegradedDataTests(unittest.TestCase):
+    """data/timeline.json 일부가 빠지거나 어긋나도 앱 전체가 죽지 않아야 한다.
+
+    (예전에는 counts 가 없으면 paintCounts 가 TypeError 로 죽어
+     화면이 '연대기를 불러오지 못했습니다' 로 통째로 바뀌었다.)
+    """
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.browser = Base.playwright.chromium.launch(headless=True)
+        cls.root = Path(tempfile.mkdtemp(prefix="kwt-degraded-"))
+        for name in ("index.html", "app.js", "styles.css", "manifest.webmanifest",
+                     "sw.js", "robots.txt", "sitemap.xml", "icon.svg"):
+            src = ROOT / name
+            if src.exists():
+                shutil.copy2(src, cls.root / name)
+        if (ROOT / "icons").is_dir():
+            shutil.copytree(ROOT / "icons", cls.root / "icons", dirs_exist_ok=True)
+        (cls.root / "data").mkdir(exist_ok=True)
+        cls.doc = json.loads((ROOT / "data" / "timeline.json").read_text(encoding="utf-8"))
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        cls.browser.close()
+        shutil.rmtree(cls.root, ignore_errors=True)
+
+    def _load(self, doc: dict):
+        (self.root / "data" / "timeline.json").write_text(
+            json.dumps(doc, ensure_ascii=False), encoding="utf-8")
+        with Server(self.root) as server:
+            page = self.browser.new_context(viewport=DESKTOP, locale="ko-KR").new_page()
+            errors: list[str] = []
+            page.on("pageerror", lambda err: errors.append(f"pageerror: {err}"))
+            page.goto(server.url, wait_until="networkidle")
+            page.wait_for_selector('html[data-ready="true"]', timeout=15000)
+            cards = page.locator(".card").count()
+            stats = page.inner_text("#intro-stats")
+            page.context.close()
+        return cards, stats, errors
+
+    def test_missing_counts_still_loads(self) -> None:
+        doc = json.loads(json.dumps(self.doc))
+        doc.pop("counts", None)
+        cards, stats, errors = self._load(doc)
+        self.assertGreater(cards, 0, "counts 가 없어도 사건은 그려져야 한다")
+        self.assertIn("한국사", stats)
+        self.assertEqual([], errors)
+
+    def test_partial_counts_filled_from_events(self) -> None:
+        doc = json.loads(json.dumps(self.doc))
+        doc["counts"] = {"events": len(doc["events"])}
+        cards, stats, errors = self._load(doc)
+        self.assertGreater(cards, 0)
+        self.assertNotIn("수능 0", stats, "빠진 counts 는 사건 목록에서 다시 세야 한다")
+        self.assertEqual([], errors)
+
+    def test_missing_eras_still_loads(self) -> None:
+        doc = json.loads(json.dumps(self.doc))
+        doc.pop("eras", None)
+        _, stats, errors = self._load(doc)
+        self.assertIn("한국사", stats)
+        self.assertEqual([], errors)
+
+    def test_unknown_era_is_not_dropped(self) -> None:
+        doc = json.loads(json.dumps(self.doc))
+        doc["events"][0]["era"] = "no-such-era"
+        cards, _, errors = self._load(doc)
+        self.assertGreater(cards, 0)
+        self.assertEqual([], errors)
+
+    def test_bad_side_does_not_break_page(self) -> None:
+        doc = json.loads(json.dumps(self.doc))
+        doc["events"][0]["side"] = "asia"
+        cards, _, errors = self._load(doc)
+        self.assertGreater(cards, 0)
+        self.assertEqual([], errors)
+
+
 def main() -> int:
     with Server() as server:
         Base.server = server  # type: ignore[attr-defined]
@@ -407,6 +488,7 @@ def main() -> int:
             suite.addTests(loader.loadTestsFromTestCase(UnitTests))
             suite.addTests(loader.loadTestsFromTestCase(DesktopTests))
             suite.addTests(loader.loadTestsFromTestCase(MobileTests))
+            suite.addTests(loader.loadTestsFromTestCase(DegradedDataTests))
             result = unittest.TextTestRunner(verbosity=2).run(suite)
             if result.wasSuccessful():
                 capture_screenshots(server.url)

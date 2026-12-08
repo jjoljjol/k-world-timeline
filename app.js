@@ -157,6 +157,8 @@
        하므로, 한쪽만 내보내는 이동은 그 사건이 반대편보다 이르거나
        같은 때일 때만 허용한다. */
     function buildRows(krs, worlds) {
+        krs = Array.isArray(krs) ? krs : [];
+        worlds = Array.isArray(worlds) ? worlds : [];
         const n = krs.length;
         const m = worlds.length;
         if (!n) return worlds.map((w) => ({ kr: null, world: w }));
@@ -218,7 +220,7 @@
     /* ---------------- rendering ---------------- */
     function render() {
         const timeline = el.timeline;
-        const visible = state.events.filter((ev) => matchesFilter(ev) && matchesQuery(ev));
+        const visible = (state.events || []).filter((ev) => matchesFilter(ev) && matchesQuery(ev));
 
         state.rowPartners = new Map();
 
@@ -234,11 +236,30 @@
         const byEra = new Map();
         visible.forEach((ev) => {
             if (!byEra.has(ev.era)) byEra.set(ev.era, { kr: [], world: [] });
-            byEra.get(ev.era)[ev.side].push(ev);
+            const bucket = byEra.get(ev.era);
+            // side 가 kr/world 가 아닌 사건은 칸이 없어 push 하다 죽는다 — 건넌다.
+            if (bucket[ev.side]) bucket[ev.side].push(ev);
+        });
+
+        // era 목록에 없는 era id 를 가진 사건도 사라지지 않게 뒤에 붙인다.
+        const eraList = state.eras.slice();
+        byEra.forEach((bucket, id) => {
+            if (state.eraMap.has(id)) return;
+            const hasAny = bucket.kr.length || bucket.world.length;
+            if (!hasAny) return;
+            eraList.push({
+                id: id,
+                name: '기타 연대 (미분류)',
+                range: '',
+                summary: '연대 정보가 없는 사건입니다.',
+                color: '#8a93a6',
+                soft: '#e6e9ef',
+                ink: '#39404f'
+            });
         });
 
         const parts = [];
-        state.eras.forEach((era) => {
+        eraList.forEach((era) => {
             const bucket = byEra.get(era.id);
             if (!bucket) return;
             const krs = state.view === 'world' ? [] : bucket.kr;
@@ -250,7 +271,7 @@
 
             parts.push(
                 '<section class="era" id="era-' + era.id + '" data-era="' + era.id + '"' +
-                ' style="--era:' + esc(era.color) + ';--era-soft:' + esc(era.soft) + ';--era-ink:' + esc(era.ink) + '">' +
+                ' style="--era:' + esc(era.color || '#8a93a6') + ';--era-soft:' + esc(era.soft || '#e6e9ef') + ';--era-ink:' + esc(era.ink || '#39404f') + '">' +
                 '<header class="era-head">' +
                 '<h2>' + esc(era.name) + '</h2>' +
                 '<span class="era-range">' + esc(era.range) + '</span>' +
@@ -310,7 +331,7 @@
 
         return (
             '<article class="' + cls + '" data-id="' + esc(ev.id) + '" data-side="' + esc(ev.side) + '"' +
-            ' tabindex="0" role="button" aria-label="' + esc(SIDE_LABEL[ev.side] + ' ' + ev.displayYear + ' ' + ev.title) + '">' +
+            ' tabindex="0" role="button" aria-label="' + esc((SIDE_LABEL[ev.side] || '') + ' ' + ev.displayYear + ' ' + ev.title) + '">' +
             '<div class="card-top">' +
             '<span class="card-year maskable">' + esc(ev.displayYear) + '</span>' +
             '<span class="card-period">' + esc(ev.period || '') + '</span>' +
@@ -332,7 +353,7 @@
 
     function updateIntroStats(visibleCount) {
         if (!state.doc) return;
-        const c = state.doc.counts;
+        const c = counts();
         el.introStats.textContent =
             '한국사 ' + c.kr + ' · 세계사 ' + c.world + ' · 수능 ' + c.suneung + ' · 공무원 ' + c.gongmuwon;
         if (state.query || state.filter !== 'all' || state.bookmarkOnly) {
@@ -686,12 +707,33 @@
     }
 
     function paintCounts() {
-        const c = state.doc.counts;
+        const c = counts();
         const values = { all: c.events, suneung: c.suneung, gongmuwon: c.gongmuwon, core: c.core };
         el.examFilters.querySelectorAll('[data-count]').forEach((node) => {
             const key = node.dataset.count;
             node.textContent = String(values[key] || 0);
         });
+    }
+
+    /* data/timeline.json 의 counts 가 없거나 일부만 와도 화면이 죽지 않도록
+       실제 사건 목록에서 다시 센다. 파일에 적힌 값이 있으면 그 값을 우선한다. */
+    function counts() {
+        const events = state.events || [];
+        const computed = {
+            events: events.length,
+            kr: events.filter((ev) => ev.side === 'kr').length,
+            world: events.filter((ev) => ev.side === 'world').length,
+            suneung: events.filter((ev) => (ev.examTags || []).includes(FILTER_LABEL.suneung)).length,
+            gongmuwon: events.filter((ev) => (ev.examTags || []).includes(FILTER_LABEL.gongmuwon)).length,
+            core: events.filter((ev) => ev.frequency === FILTER_LABEL.core).length
+        };
+        const given = (state.doc && state.doc.counts) || {};
+        const out = {};
+        Object.keys(computed).forEach((key) => {
+            const value = Number(given[key]);
+            out[key] = Number.isFinite(value) ? value : computed[key];
+        });
+        return out;
     }
 
     function restorePrefs() {
@@ -743,8 +785,9 @@
             if (!res.ok) throw new Error('HTTP ' + res.status);
             const doc = await res.json();
             state.doc = doc;
-            state.events = doc.events.slice().sort((a, b) => a.year - b.year || a.seq - b.seq);
-            state.eras = doc.eras.slice().sort((a, b) => a.order - b.order);
+            // 데이터 일부가 빠져도 앱 전체가 죽지 않도록 기본값을 둔다.
+            state.events = (doc.events || []).slice().sort((a, b) => a.year - b.year || a.seq - b.seq);
+            state.eras = (doc.eras || []).slice().sort((a, b) => a.order - b.order);
             state.eras.forEach((era) => state.eraMap.set(era.id, era));
             state.events.forEach((ev) => state.eventMap.set(ev.id, ev));
             paintCounts();
