@@ -1,6 +1,6 @@
 /* K-World Timeline 서비스 워커
    네트워크 우선, 실패하면 캐시. 오프라인에서도 마지막으로 연 연대기를 보여 준다. */
-const VERSION = 'kwt-v1.0.0';
+const VERSION = 'kwt-v1.1.0';
 const CACHE = VERSION;
 const SHELL = [
     './',
@@ -8,6 +8,9 @@ const SHELL = [
     './styles.css',
     './app.js',
     './icon.svg',
+    './icon-192.png',
+    './icon-512.png',
+    './icon-maskable-512.png',
     './manifest.webmanifest',
     './data/timeline.json'
 ];

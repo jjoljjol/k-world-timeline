@@ -34,14 +34,29 @@
 ```
 index.html            화면 뼈대 (AdSense, PWA 매니페스트, 접근성 마크업)
 styles.css            반응형 스타일 (데스크톱 2열 / 모바일 컴팩트 2열)
-app.js                데이터 로드, 정렬·정렬(alignment), 필터·검색·모달·저장
+app.js                데이터 로드, 정렬·정렬(alignment), 필터·검색·모달·저장, 설치 버튼
 data/timeline.json    배포용 데이터 (parts 를 합쳐 생성)
 data/parts/*.json     시대별 원본 데이터 (00-eras + 01~06 사건)
 scripts/build_data.py parts → timeline.json 병합
+scripts/make_icons.py icon.svg → icon-192/512/maskable-512 PNG 생성
 tests/validate_data.py 데이터 검증 (정렬·중복·빈 필드·태그 일관성)
 tests/e2e_test.py     Playwright E2E (데스크톱·모바일·필터·검색·암기·모달)
-sw.js, manifest.webmanifest, icon.svg   오프라인·홈 화면 설치
+tests/pwa_test.py     Playwright PWA 점검 (매니페스트·아이콘·서비스 워커·설치 가능성)
+sw.js, manifest.webmanifest           오프라인·홈 화면 설치
+icon.svg, icon-*.png                  앱 아이콘 (maskable 포함)
 ```
+
+## 홈 화면 설치(PWA)
+
+안드로이드 크롬이 설치 안내를 띄우려면 192·512 PNG 아이콘이 필요합니다. 아이콘은 `icon.svg` 에서 만듭니다.
+
+```bash
+python3 scripts/make_icons.py     # icon-192.png, icon-512.png, icon-maskable-512.png
+python3 tests/pwa_test.py         # 매니페스트·아이콘·서비스 워커·설치 가능성 점검
+```
+
+- `icon-maskable-512.png` 는 배경을 끝까지 채우고 그림을 80% 로 줄여 안드로이드 적응형 아이콘의 안전 영역 안에 넣었습니다.
+- 크롬이 `beforeinstallprompt` 를 보내오면 푸터에 작은 **앱으로 설치** 버튼이 나타납니다(이미 홈 화면에서 열었으면 숨김).
 
 ## 데이터 고치기
 
@@ -85,6 +100,7 @@ python3 tests/validate_data.py    # 정렬·중복·빈 필드·태그 검사
 ```bash
 pip install playwright && playwright install chromium
 python3 tests/e2e_test.py
+python3 tests/pwa_test.py
 ```
 
 데스크톱 1280×800과 모바일 390×844에서 2열 동시 배치, 시험 필터, 검색, 암기 모드, 상세 모달, 북마크 유지, 시대 점프를 확인하고 console error·pageerror 0건을 검사합니다. 마지막에 `downloads/k-world-timeline-desktop.png` 와 `downloads/k-world-timeline-mobile.png` 를 남깁니다.
