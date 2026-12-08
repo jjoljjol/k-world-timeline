@@ -386,6 +386,10 @@ def capture_screenshots(url: str) -> None:
     page = mobile.new_page()
     page.goto(url, wait_until="networkidle")
     page.wait_for_selector('html[data-ready="true"]')
+    page.evaluate(
+        "() => { const r = document.querySelector('[data-id=\"kr-hunminjeongeum\"]').getBoundingClientRect();"
+        " window.scrollTo({top: r.top + window.scrollY - 200, behavior: 'instant'}); }"
+    )
     page.wait_for_timeout(400)
     page.screenshot(path=str(DOWNLOAD_DIR / "k-world-timeline-mobile.png"))
     mobile.close()
